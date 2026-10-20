@@ -1,0 +1,16 @@
+# The RAG API in a container; Ollama runs on the host (it needs the GPU).
+#   docker compose up --build        then: curl localhost:8090/health
+# Point LLM_BASE_URL at llm-gateway instead of Ollama to get caching, fallback and cost metrics.
+services:
+  rag:
+    build: .
+    ports: ["8090:8090"]
+    environment:
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      EMBED_BASE_URL: ${EMBED_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-llama3.2}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - rag-data:/data
+volumes:
+  rag-data:
