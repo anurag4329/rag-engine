@@ -1,0 +1,392 @@
+{
+  "questions": 64,
+  "corpus": "fastapi 0.153.0",
+  "results": [
+    {
+      "config": "fixed \u00b7 BM25",
+      "hit@1": 0.375,
+      "hit@3": 0.688,
+      "hit@5": 0.719,
+      "hit@10": 0.812,
+      "mrr@10": 0.533,
+      "mrr_ci": [
+        0.435,
+        0.63
+      ],
+      "latency_ms_p50": 2.0
+    },
+    {
+      "config": "fixed \u00b7 dense",
+      "hit@1": 0.453,
+      "hit@3": 0.703,
+      "hit@5": 0.844,
+      "hit@10": 0.938,
+      "mrr@10": 0.611,
+      "mrr_ci": [
+        0.517,
+        0.702
+      ],
+      "latency_ms_p50": 13.4
+    },
+    {
+      "config": "fixed \u00b7 hybrid",
+      "hit@1": 0.516,
+      "hit@3": 0.797,
+      "hit@5": 0.844,
+      "hit@10": 0.922,
+      "mrr@10": 0.665,
+      "mrr_ci": [
+        0.572,
+        0.756
+      ],
+      "latency_ms_p50": 16.6
+    },
+    {
+      "config": "section \u00b7 BM25",
+      "hit@1": 0.422,
+      "hit@3": 0.656,
+      "hit@5": 0.828,
+      "hit@10": 0.859,
+      "mrr@10": 0.569,
+      "mrr_ci": [
+        0.47,
+        0.669
+      ],
+      "latency_ms_p50": 2.0
+    },
+    {
+      "config": "section \u00b7 dense, no prefixes",
+      "hit@1": 0.562,
+      "hit@3": 0.766,
+      "hit@5": 0.812,
+      "hit@10": 0.891,
+      "mrr@10": 0.674,
+      "mrr_ci": [
+        0.577,
+        0.769
+      ],
+      "latency_ms_p50": 13.3
+    },
+    {
+      "config": "section \u00b7 dense",
+      "hit@1": 0.578,
+      "hit@3": 0.812,
+      "hit@5": 0.875,
+      "hit@10": 0.922,
+      "mrr@10": 0.707,
+      "mrr_ci": [
+        0.614,
+        0.795
+      ],
+      "latency_ms_p50": 13.5
+    },
+    {
+      "config": "section \u00b7 hybrid",
+      "hit@1": 0.562,
+      "hit@3": 0.766,
+      "hit@5": 0.859,
+      "hit@10": 0.922,
+      "mrr@10": 0.686,
+      "mrr_ci": [
+        0.589,
+        0.778
+      ],
+      "latency_ms_p50": 16.4
+    },
+    {
+      "config": "fixed \u00b7 hybrid + rerank",
+      "hit@1": 0.578,
+      "hit@3": 0.859,
+      "hit@5": 0.922,
+      "hit@10": 0.984,
+      "mrr@10": 0.73,
+      "mrr_ci": [
+        0.646,
+        0.811
+      ],
+      "latency_ms_p50": 506.8
+    },
+    {
+      "config": "section \u00b7 hybrid + rerank",
+      "hit@1": 0.641,
+      "hit@3": 0.922,
+      "hit@5": 0.969,
+      "hit@10": 0.984,
+      "mrr@10": 0.771,
+      "mrr_ci": [
+        0.69,
+        0.846
+      ],
+      "latency_ms_p50": 738.0
+    }
+  ],
+  "comparisons": [
+    {
+      "baseline": "fixed \u00b7 hybrid",
+      "candidate": "section \u00b7 hybrid",
+      "hit@5_lost": 2,
+      "hit@5_gained": 3,
+      "p_value": 1.0
+    },
+    {
+      "baseline": "section \u00b7 dense, no prefixes",
+      "candidate": "section \u00b7 dense",
+      "hit@5_lost": 1,
+      "hit@5_gained": 5,
+      "p_value": 0.2188
+    },
+    {
+      "baseline": "section \u00b7 BM25",
+      "candidate": "section \u00b7 hybrid",
+      "hit@5_lost": 4,
+      "hit@5_gained": 6,
+      "p_value": 0.7539
+    },
+    {
+      "baseline": "section \u00b7 dense",
+      "candidate": "section \u00b7 hybrid",
+      "hit@5_lost": 5,
+      "hit@5_gained": 4,
+      "p_value": 1.0
+    },
+    {
+      "baseline": "section \u00b7 hybrid",
+      "candidate": "section \u00b7 hybrid + rerank",
+      "hit@5_lost": 1,
+      "hit@5_gained": 8,
+      "p_value": 0.0391
+    },
+    {
+      "baseline": "section \u00b7 hybrid",
+      "candidate": "section \u00b7 hybrid + rerank",
+      "hit@1_lost": 4,
+      "hit@1_gained": 9,
+      "p_value": 0.2668
+    }
+  ],
+  "abstention": {
+    "answerable_top_scores": [
+      -2.49,
+      -1.6,
+      -1.19,
+      -0.35,
+      -0.1,
+      0.22,
+      0.25,
+      0.62,
+      0.7,
+      0.74,
+      0.76,
+      1.08,
+      1.25,
+      1.26,
+      1.4,
+      1.44,
+      1.62,
+      1.73,
+      2.26,
+      2.5,
+      3.13,
+      3.28,
+      3.35,
+      3.42,
+      3.49,
+      3.66,
+      3.89,
+      4.23,
+      4.35,
+      4.37,
+      4.44,
+      4.46,
+      4.65,
+      4.68,
+      4.71,
+      4.71,
+      4.81,
+      4.95,
+      4.99,
+      5.01,
+      5.15,
+      5.23,
+      5.24,
+      5.39,
+      5.58,
+      5.59,
+      5.85,
+      5.97,
+      6.03,
+      6.14,
+      6.28,
+      6.5,
+      6.6,
+      6.64,
+      6.73,
+      6.74,
+      6.76,
+      6.84,
+      7.65,
+      7.98,
+      8.0,
+      8.15,
+      8.39,
+      8.42
+    ],
+    "out_of_scope_top_scores": [
+      -11.13,
+      -6.7,
+      -5.12,
+      -3.62,
+      -0.87,
+      -0.05,
+      0.54,
+      0.92
+    ],
+    "sweep": [
+      {
+        "threshold": -6,
+        "answerable_refused": 0,
+        "out_of_scope_answered": 6
+      },
+      {
+        "threshold": -4,
+        "answerable_refused": 0,
+        "out_of_scope_answered": 5
+      },
+      {
+        "threshold": -3,
+        "answerable_refused": 0,
+        "out_of_scope_answered": 4
+      },
+      {
+        "threshold": -2,
+        "answerable_refused": 1,
+        "out_of_scope_answered": 4
+      },
+      {
+        "threshold": -1,
+        "answerable_refused": 3,
+        "out_of_scope_answered": 4
+      },
+      {
+        "threshold": 0,
+        "answerable_refused": 5,
+        "out_of_scope_answered": 2
+      },
+      {
+        "threshold": 1,
+        "answerable_refused": 11,
+        "out_of_scope_answered": 0
+      },
+      {
+        "threshold": 2,
+        "answerable_refused": 18,
+        "out_of_scope_answered": 0
+      }
+    ]
+  },
+  "missed_at_5": {
+    "fixed \u00b7 BM25": [
+      "cookie-read",
+      "dockerfile",
+      "docs-url",
+      "error-validation",
+      "hash-passwords",
+      "html-response",
+      "k8s-workers",
+      "mw-timing",
+      "override-dep",
+      "path-ge",
+      "query-list",
+      "query-optional",
+      "redirect",
+      "router-prefix",
+      "routers",
+      "static",
+      "status-201",
+      "timing-attack"
+    ],
+    "fixed \u00b7 dense": [
+      "basic-auth",
+      "dockerfile",
+      "docs-url",
+      "flask-mount",
+      "k8s-workers",
+      "model-priority",
+      "multipart-error",
+      "path-ge",
+      "static",
+      "status-201"
+    ],
+    "fixed \u00b7 hybrid": [
+      "basic-auth",
+      "dockerfile",
+      "docs-url",
+      "html-response",
+      "k8s-workers",
+      "multipart-error",
+      "path-ge",
+      "routers",
+      "static",
+      "status-201"
+    ],
+    "section \u00b7 BM25": [
+      "cookie-read",
+      "docs-url",
+      "error-validation",
+      "html-response",
+      "mw-timing",
+      "override-dep",
+      "path-ge",
+      "redirect",
+      "routers",
+      "static",
+      "status-201"
+    ],
+    "section \u00b7 dense, no prefixes": [
+      "basic-auth",
+      "cors-react",
+      "dockerfile",
+      "docs-url",
+      "flask-mount",
+      "global-dep",
+      "multipart-error",
+      "path-ge",
+      "proxy-prefix",
+      "shared-params",
+      "static",
+      "status-201"
+    ],
+    "section \u00b7 dense": [
+      "basic-auth",
+      "cors-react",
+      "flask-mount",
+      "k8s-workers",
+      "multipart-error",
+      "proxy-prefix",
+      "shared-params",
+      "status-201"
+    ],
+    "section \u00b7 hybrid": [
+      "basic-auth",
+      "docs-url",
+      "flask-mount",
+      "hash-passwords",
+      "html-response",
+      "multipart-error",
+      "path-ge",
+      "static",
+      "status-201"
+    ],
+    "fixed \u00b7 hybrid + rerank": [
+      "dockerfile",
+      "hash-passwords",
+      "html-response",
+      "path-ge",
+      "status-201"
+    ],
+    "section \u00b7 hybrid + rerank": [
+      "routers",
+      "status-201"
+    ]
+  }
+}
