@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from .generate import Generator
+from .telemetry import current_trace_id, instrument_app
 
 
 class AskRequest(BaseModel):
@@ -16,6 +17,7 @@ class AskRequest(BaseModel):
 
 def create_app(generator: Generator) -> FastAPI:
     app = FastAPI(title="rag-engine", version="0.1.0", description="Cited answers from the FastAPI documentation.")
+    instrument_app(app)
 
     @app.post("/ask")
     def ask(req: AskRequest) -> dict[str, Any]:
@@ -27,6 +29,7 @@ def create_app(generator: Generator) -> FastAPI:
             "citations": a.citations,
             "sources": a.sources,
             "timings_ms": {k: round(v, 1) for k, v in a.timings_ms.items()},
+            "trace_id": current_trace_id(),
         }
 
     @app.get("/search")

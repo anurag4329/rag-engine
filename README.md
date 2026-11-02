@@ -173,10 +173,41 @@ wheels for x86_64 macOS. Intel Python running under Rosetta on an Apple Silicon 
 to install it.
 
 ```bash
-uv run pytest -q          # 20 tests, offline: synthetic docs repo, hash embedder, mocked LLM
+uv run pytest -q          # 23 tests, offline: synthetic docs repo, hash embedder, mocked LLM, in-memory spans
 uv run python scripts/bench_retrieval.py     # ~3 min, no LLM
 uv run python scripts/bench_answers.py       # ~5 min with llama3.2
 ```
+
+## Tracing
+
+With `OTEL_EXPORTER_OTLP_ENDPOINT` set, each question becomes one trace: `rag.answer` with the
+outcome (abstained, reason, citations), `rag.retrieve` with a child per stage (`bm25`,
+`embed_query`, `dense`, `rerank`) and the top rerank score, and `rag.generate` with the model
+and token counts. The LLM and embedding calls carry a W3C `traceparent`, so behind llm-gateway
+(a separate repo) the gateway's routing and upstream spans nest under them, and `/ask` returns
+the `trace_id`. A real one, through the gateway to llama3.2, as printed from Jaeger:
+
+```
+rag.answer                                        7270 ms  [rag-engine]   abstained=False
+  rag.retrieve                                    1492 ms  [rag-engine]   hits=5 top_score=3.49
+    rag.bm25                                         3 ms  [rag-engine]
+    rag.embed_query                                551 ms  [rag-engine]   model=embed
+      POST /v1/embeddings                          547 ms  [llm-gateway]
+        gateway.embeddings embed                   546 ms  [llm-gateway]  deployment=ollama/nomic-embed-text
+          llm.embed ollama/nomic-embed-text        545 ms  [llm-gateway]
+    rag.dense                                        1 ms  [rag-engine]
+    rag.rerank                                     937 ms  [rag-engine]
+  rag.generate                                    5778 ms  [rag-engine]   model=fast input_tokens=1199 output_tokens=300
+    POST /v1/chat/completions                     5775 ms  [llm-gateway]
+      gateway.chat fast                           5775 ms  [llm-gateway]  cache=miss deployment=ollama/llama3.2
+        llm.chat ollama/llama3.2                  5774 ms  [llm-gateway]
+```
+
+Generation is 80% of the wait and the reranker 13%; the two vector searches are negligible. The
+550 ms embedding call stands out against the 30 ms measured in the retrieval benchmark: Ollama
+had just served a 14B model and was reloading the embedding model, which a per-call span shows
+and an average hides. Tracing is a no-op when the variable is unset. Set `LLM_API_KEY` when the
+endpoint is llm-gateway; Ollama ignores it.
 
 ## Design decisions and trade-offs
 
@@ -201,6 +232,7 @@ src/rag_engine/
   generate.py     grounded prompting, citation checking, two-gate abstention
   evaluate.py     span-based relevance, hit@k, MRR, bootstrap CI, McNemar
   api.py, cli.py  HTTP API and `rag` command
+  telemetry.py    OpenTelemetry provider, server spans, traceparent injection
 eval/questions.jsonl     64 answerable + 8 out-of-scope questions with gold sections and key facts
 scripts/                 retrieval and end-to-end benchmarks
 results/                 their outputs

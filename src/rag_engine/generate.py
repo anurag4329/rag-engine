@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -18,6 +19,7 @@ from typing import Any
 import httpx
 
 from .retrieval import Retriever
+from .telemetry import trace_headers, tracer
 
 REFUSE_BELOW = -4.0
 NOT_FOUND = "NOT_IN_DOCS"
@@ -71,22 +73,51 @@ class Generator:
         self.model = model
         self.k = k
         self.refuse_below = refuse_below
-        self._http = httpx.Client(base_url=base_url.rstrip("/"), timeout=180, transport=transport)
+        key = os.environ.get("LLM_API_KEY")  # Ollama ignores it; llm-gateway requires it
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        self._http = httpx.Client(base_url=base_url.rstrip("/"), headers=headers, timeout=180, transport=transport)
 
     def _complete(self, prompt: str) -> str:
-        r = self._http.post(
-            "/chat/completions",
-            json={
-                "model": self.model,
-                "temperature": 0,
-                "max_tokens": 600,
-                "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-            },
-        )
-        r.raise_for_status()
-        return r.json()["choices"][0]["message"].get("content") or ""
+        with tracer.start_as_current_span("rag.generate") as span:
+            span.set_attributes(
+                {"gen_ai.operation.name": "chat", "gen_ai.request.model": self.model, "rag.prompt_chars": len(prompt)}
+            )
+            r = self._http.post(
+                "/chat/completions",
+                json={
+                    "model": self.model,
+                    "temperature": 0,
+                    "max_tokens": 600,
+                    "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+                },
+                headers=trace_headers(),
+            )
+            r.raise_for_status()
+            data = r.json()
+            usage = data.get("usage") or {}
+            span.set_attributes(
+                {
+                    "gen_ai.response.model": data.get("model", ""),
+                    "gen_ai.usage.input_tokens": usage.get("prompt_tokens", 0),
+                    "gen_ai.usage.output_tokens": usage.get("completion_tokens", 0),
+                }
+            )
+            return data["choices"][0]["message"].get("content") or ""
 
     def answer(self, question: str) -> Answer:
+        with tracer.start_as_current_span("rag.answer") as span:
+            result = self._answer(question)
+            span.set_attributes(
+                {
+                    "rag.abstained": result.abstained,
+                    "rag.reason": result.reason,
+                    "rag.citations": len(result.citations),
+                    "rag.total_ms": round(result.timings_ms.get("total", 0), 1),
+                }
+            )
+            return result
+
+    def _answer(self, question: str) -> Answer:
         t0 = time.perf_counter()
         retrieved = self.retriever.retrieve(question, k=self.k)
         timings = dict(retrieved.timings_ms)

@@ -9,6 +9,7 @@ from typing import Literal, Protocol
 from .chunking import Chunk
 from .embeddings import Embedder
 from .index import Hit, Index
+from .telemetry import tracer
 
 Mode = Literal["bm25", "dense", "hybrid"]
 RRF_K = 60  # the constant from Cormack et al. (2009); damps the weight of top ranks
@@ -70,27 +71,44 @@ class Retriever:
         self.candidates = candidates
 
     def retrieve(self, question: str, k: int = 5, rerank: bool = True) -> Retrieved:
+        with tracer.start_as_current_span("rag.retrieve") as span:
+            span.set_attributes({"rag.mode": self.mode, "rag.candidates": self.candidates, "rag.k": k})
+            result = self._retrieve(question, k, rerank)
+            span.set_attributes(
+                {"rag.hits": len(result.hits), **{f"rag.{k}_ms": round(v, 1) for k, v in result.timings_ms.items()}}
+            )
+            if result.rerank_scores:
+                span.set_attribute("rag.top_score", result.rerank_scores[0])
+            return result
+
+    def _retrieve(self, question: str, k: int, rerank: bool) -> Retrieved:
         t: dict[str, float] = {}
         n = self.candidates
         rankings = []
         if self.mode in ("bm25", "hybrid"):
-            t0 = time.perf_counter()
-            rankings.append(self.index.bm25(question, n))
-            t["bm25"] = (time.perf_counter() - t0) * 1000
+            with tracer.start_as_current_span("rag.bm25"):
+                t0 = time.perf_counter()
+                rankings.append(self.index.bm25(question, n))
+                t["bm25"] = (time.perf_counter() - t0) * 1000
         if self.mode in ("dense", "hybrid"):
-            t0 = time.perf_counter()
-            qv = self.embedder.embed_query(question)
-            t["embed_query"] = (time.perf_counter() - t0) * 1000
-            t0 = time.perf_counter()
-            rankings.append(self.index.dense(qv, n))
-            t["dense"] = (time.perf_counter() - t0) * 1000
+            with tracer.start_as_current_span("rag.embed_query") as span:
+                span.set_attributes({"gen_ai.operation.name": "embeddings", "gen_ai.request.model": self.embedder.name})
+                t0 = time.perf_counter()
+                qv = self.embedder.embed_query(question)
+                t["embed_query"] = (time.perf_counter() - t0) * 1000
+            with tracer.start_as_current_span("rag.dense"):
+                t0 = time.perf_counter()
+                rankings.append(self.index.dense(qv, n))
+                t["dense"] = (time.perf_counter() - t0) * 1000
         hits = rrf(rankings) if len(rankings) > 1 else rankings[0]
         hits = hits[:n]
         if rerank and self.reranker is not None and hits:
-            t0 = time.perf_counter()
-            scores = self.reranker.scores(question, [h.chunk.embed_text for h in hits])
-            order = sorted(range(len(hits)), key=lambda i: -scores[i])
-            t["rerank"] = (time.perf_counter() - t0) * 1000
+            with tracer.start_as_current_span("rag.rerank") as span:
+                span.set_attributes({"rag.reranker": self.reranker.name, "rag.candidates": len(hits)})
+                t0 = time.perf_counter()
+                scores = self.reranker.scores(question, [h.chunk.embed_text for h in hits])
+                order = sorted(range(len(hits)), key=lambda i: -scores[i])
+                t["rerank"] = (time.perf_counter() - t0) * 1000
             ranked = [Hit(hits[i].chunk, scores[i]) for i in order]
             return Retrieved(ranked[:k], t, [scores[i] for i in order[:k]])
         return Retrieved(hits[:k], t)

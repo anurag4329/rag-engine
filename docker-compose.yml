@@ -9,6 +9,9 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
       EMBED_BASE_URL: ${EMBED_BASE_URL:-http://host.docker.internal:11434/v1}
       LLM_MODEL: ${LLM_MODEL:-llama3.2}
+      # Traces: point at llm-gateway's Jaeger (or any OTLP/HTTP collector); unset = no tracing
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_SERVICE_NAME: rag-engine
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - rag-data:/data

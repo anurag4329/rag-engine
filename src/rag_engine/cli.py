@@ -132,6 +132,10 @@ def main(argv: list[str] | None = None) -> int:
     ing.set_defaults(fn=cmd_ingest)
 
     args = p.parse_args(argv)
+    from .telemetry import configure
+
+    if configure("rag-engine") is not None:
+        print(f"tracing to {os.environ['OTEL_EXPORTER_OTLP_ENDPOINT']}", file=sys.stderr)
     return args.fn(args)
 
 

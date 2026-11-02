@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from typing import Protocol
 
 import httpx
 import numpy as np
+
+from .telemetry import trace_headers
 
 
 class Embedder(Protocol):
@@ -41,12 +44,18 @@ class OpenAICompatEmbedder:
         self.doc_prefix, self.query_prefix = self.PREFIXES.get(model, ("", "")) if use_prefixes else ("", "")
         self.name = f"{model}{'' if use_prefixes else ' (no prefixes)'}"
         self.batch_size = batch_size
-        self._http = httpx.Client(base_url=base_url.rstrip("/"), timeout=300, transport=transport)
+        key = os.environ.get("LLM_API_KEY")
+        headers = {"Authorization": f"Bearer {key}"} if key else {}
+        self._http = httpx.Client(base_url=base_url.rstrip("/"), headers=headers, timeout=300, transport=transport)
 
     def _embed(self, texts: list[str]) -> np.ndarray:
         out = []
         for i in range(0, len(texts), self.batch_size):
-            r = self._http.post("/embeddings", json={"model": self.model, "input": texts[i : i + self.batch_size]})
+            r = self._http.post(
+                "/embeddings",
+                json={"model": self.model, "input": texts[i : i + self.batch_size]},
+                headers=trace_headers(),
+            )
             r.raise_for_status()
             out.extend(d["embedding"] for d in sorted(r.json()["data"], key=lambda d: d["index"]))
         return _normalize(np.asarray(out, dtype=np.float32))
